@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>پنل اقساط</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="پنل اقساط">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2E2A3D">
+<link rel="manifest" href="manifest.json">
+
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%232E2A3D'/%3E%3Ccircle cx='90' cy='90' r='55' fill='none' stroke='%23F2A65A' stroke-width='8'/%3E%3Ccircle cx='90' cy='90' r='30' fill='%23F2A65A'/%3E%3C/svg%3E">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #3A3552;
+    --bg-elevated: #45405E;
+    --bg-card: #4B4666;
+    --line: #5C5678;
+    --text: #F5F2ED;
+    --text-dim: #B5AFCB;
+
+    --paid: #6FCF97;
+    --paid-glow: rgba(111, 207, 151, 0.35);
+    --unpaid: #EB6F92;
+    --unpaid-glow: rgba(235, 111, 146, 0.35);
+
+    /* Amount-based urgency tiers */
+    --tier-high: #FF6B6B;       /* > 10M: red */
+    --tier-high-glow: rgba(255, 107, 107, 0.4);
+    --tier-mid: #F6D186;        /* 5M - 10M: yellow */
+    --tier-mid-glow: rgba(246, 209, 134, 0.4);
+    --tier-low: #F5F2ED;        /* < 5M: white */
+    --tier-low-glow: rgba(245, 242, 237, 0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 700px 350px at 15% -5%, rgba(242,166,90,0.14), transparent),
+      radial-gradient(ellipse 600px 350px at 100% 10%, rgba(111,207,151,0.10), transparent),
+      radial-gradient(ellipse 500px 300px at 90% 100%, rgba(199,146,234,0.08), transparent);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(18px, env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+
+  .wrap { max-width: 560px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    padding: 10px 0 6px;
+    opacity: 0;
+    animation: fadeDown 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+  .eyebrow { font-family: 'Space Grotesk', sans-serif; font-size: 10.5px; letter-spacing: 4px; color: var(--text-dim); text-transform: uppercase; }
+  h1 { font-size: 24px; font-weight: 800; margin: 5px 0 2px; }
+
+  /* ===== Today calendar strip ===== */
+  .today-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, rgba(242,166,90,0.16), rgba(199,146,234,0.12));
+    border: 1px solid rgba(242,166,90,0.3);
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    opacity: 0;
+    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.05s forwards;
+  }
+  .today-date-box {
+    background: #F2A65A;
+    color: #2E2A3D;
+    border-radius: 13px;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(242,166,90,0.4);
+  }
+  .today-date-box .dnum { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 800; line-height: 1; }
+  .today-date-box .dmonth { font-size: 9px; font-weight: 600; margin-top: 2px; }
+  .today-info { flex: 1; }
+  .today-weekday { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .today-fulldate { font-size: 11.5px; color: var(--text-dim); direction: rtl; }
+  .today-badge-count {
+    background: var(--unpaid);
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .today-badge-count.safe { background: var(--paid); }
+
+  /* Weekday mini strip */
+  .week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+  }
+  .week-day-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 2px;
+    text-align: center;
+  }
+  .week-day-cell.today {
+    background: #F2A65A;
+    border-color: #F2A65A;
+  }
+  .week-day-cell .wname { font-size: 8.5px; color: var(--text-dim); margin-bottom: 2px; }
+  .week-day-cell.today .wname { color: rgba(46,42,61,0.7); }
+  .week-day-cell .wnum { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; }
+  .week-day-cell.today .wnum { color: #2E2A3D; }
+  .week-day-cell .wdot { width: 4px; height: 4px; border-radius: 50%; margin: 3px auto 0; background: transparent; }
+  .week-day-cell .wdot.has-due { background: var(--unpaid); }
+  .week-day-cell.today .wdot.has-due { background: #2E2A3D; }
+
+  /* Tabs (legacy top - kept for compat, hidden) */
+  .tabs { display: none; }
+
+  /* ===== Bottom Navigation ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--line);
+    display: flex;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    z-index: 50;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.2);
+  }
+  .nav-item {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+  }
+  .nav-item .nav-icon { font-size: 18px; line-height: 1; }
+  .nav-item .nav-label { font-size: 8.5px; font-weight: 600; }
+  .nav-item.active { color: #F2A65A; }
+  .nav-item:active { transform: scale(0.9); }
+
+  /* More menu sheet */
+  .more-sheet-overlay {
+    position: fixed; inset: 0; background: rgba(20,17,30,0.7); backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center; z-index: 90;
+  }
+  .more-sheet-overlay.open { display: flex; animation: fadeIn 0.25s ease; }
+  .more-sheet {
+    background: var(--bg-elevated); border-radius: 22px 22px 0 0;
+    padding: 20px 16px calc(90px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 560px; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .more-item {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .more-item:active { transform: scale(0.94); background: var(--bg-card); border-color: #F2A65A; }
+  .more-item .mi-icon { font-size: 24px; }
+  .more-item .mi-label { font-size: 11px; font-weight: 600; text-align: center; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ===== GAUGE (Overview tab) ===== */
+  .gauge-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 6px 0 6px;
+    opacity: 0;
+    animation: scaleIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+  }
+  .gauge { position: relative; width: 200px; height: 200px; }
+  .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .gauge-track { fill: none; stroke: var(--bg-card); stroke-width: 14; }
+  .gauge-fill {
+    fill: none; stroke: #F2A65A; stroke-width: 14; stroke-linecap: round;
+    transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.5s ease;
+    filter: drop-shadow(0 0 8px rgba(242,166,90,0.4));
+  }
+  .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .gauge-pct { font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; line-height: 1; direction: ltr; }
+  .gauge-label { font-size: 11.5px; color: var(--text-dim); margin-top: 5px; }
+
+  .month-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 18px; }
+  .nav-btn {
+    background: var(--bg-card); border: 1px solid var(--line); color: var(--text);
+    width: 34px; height: 34px; border-radius: 50%; font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .nav-btn:active { transform: scale(0.88); background: #F2A65A; border-color: #F2A65A; color: #2E2A3D; }
+  .month-title { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; min-width: 130px; text-align: center; }
+
+  .stat-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .stat-pill { background: var(--bg-card); border: 1px solid var(--line); border-radius: 13px; padding: 11px 6px; text-align: center; }
+  .stat-pill-label { font-size: 9.5px; color: var(--text-dim); margin-bottom: 4px; }
+  .stat-pill-value { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; direction: ltr; }
+  .stat-pill-value.tight { color: var(--unpaid); }
+  .stat-pill-value.ok { color: var(--paid); }
+
+  .income-row {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 12px; color: var(--text-dim); margin-bottom: 20px;
+  }
+  .income-row input {
+    font-family: 'Space Grotesk', sans-serif; background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 8px; color: var(--text); font-size: 13px; font-weight: 600; width: 115px;
+    text-align: center; direction: ltr; padding: 6px 8px;
+  }
+  .income-row input:focus { outline: none; border-color: #F2A65A; }
+
+  /* ===== Bar chart (breakdown) ===== */
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 14px;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+  }
+  .chart-title { font-size: 12.5px; font-weight: 700; color: var(--text-dim); margin-bottom: 12px; letter-spacing: 0.5px; }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin-bottom: 6px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+  .bar-track { width: 100%; max-width: 22px; height: 100%; background: rgba(255,255,255,0.06); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+  .bar-fill {
+    width: 100%; border-radius: 6px 6px 0 0;
+    transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    height: 0%;
+  }
+  .bar-fill.paid { background: linear-gradient(180deg, var(--paid), #4FA876); }
+  .bar-fill.unpaid { background: linear-gradient(180deg, var(--unpaid), #C94A70); }
+  .bar-month-label { font-size: 9px; color: var(--text-dim); }
+
+  .chart-legend { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--text-dim); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* Split donut/pie */
+  .pie-row { display: flex; align-items: center; gap: 18px; }
+  .pie-wrap { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+  .pie-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pie-seg { fill: none; stroke-width: 16; transition: stroke-dasharray 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+  .pie-center-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .pie-center-label .n { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+  .pie-center-label .l { font-size: 8.5px; color: var(--text-dim); }
+
+  .pie-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .pie-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+  .pie-legend-row .lbl { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+  .pie-legend-row .val { font-family: 'Space Grotesk', sans-serif; font-weight: 600; direction: ltr; }
+
+  /* ===== Section label ===== */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 12px; }
+  .section-label { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 1px; }
+  .btn-reset {
+    font-family: 'Vazirmatn', sans-serif; background: var(--bg-card); border: 1px solid #F2A65A; color: #F2A65A;
+    font-size: 11px; font-weight: 600; padding: 7px 11px; border-radius: 10px; cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap;
+  }
+  .btn-reset:active { transform: scale(0.93); background: #F2A65A; color: #2E2A3D; }
+
+  .tier-legend {
+    display: flex;
+    gap: 14px;
+    margin: 0 4px 12px;
+    flex-wrap: wrap;
+  }
+  .tier-legend-item {
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tier-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ===== Loan cards ===== */
+  .loan-list { display: flex; flex-direction: column; gap: 9px; }
+  .loan-card {
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 13px; display: flex; align-items: center; gap: 11px; position: relative;
+    overflow: hidden; opacity: 0; transform: translateX(20px);
+    animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+  @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+
+  .loan-card::before {
+    content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 4px;
+    background: var(--tier-color, #F2A65A);
+  }
+
+  .loan-card.paid { background: linear-gradient(135deg, rgba(111,207,151,0.10), rgba(111,207,151,0.02)); }
+  .loan-card.settling { animation: settle 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes settle { 0% { transform: scale(1); } 35% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+  .row-num { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 600; color: var(--text-dim); width: 16px; flex-shrink: 0; text-align: center; }
+
+  .day-orb {
+    font-family: 'Space Grotesk', sans-serif; width: 42px; height: 42px; border-radius: 50%;
+    background: var(--bg-elevated); border: 2px solid var(--tier-color, #F2A65A);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); position: relative;
+    box-shadow: 0 0 10px var(--tier-glow, transparent);
+  }
+  .day-orb .num { font-size: 14px; font-weight: 700; line-height: 1; color: var(--tier-color, #F2A65A); }
+  .day-orb .suffix { font-size: 7.5px; color: var(--text-dim); margin-top: 1px; }
+  .loan-card.paid .day-orb { background: var(--paid); border-color: var(--paid); box-shadow: 0 0 14px var(--paid-glow); }
+  .loan-card.paid .day-orb .num, .loan-card.paid .day-orb .suffix { color: #1F2A22; }
+
+  .loan-info { flex: 1; min-width: 0; }
+  .loan-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .loan-card.paid .loan-name { color: var(--text-dim); }
+  .loan-amount { font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; color: var(--tier-color, #F2A65A); direction: ltr; unicode-bidi: plaintext; display: inline-block; font-weight: 700; }
+  .loan-card.paid .loan-amount { color: var(--paid); }
+  .loan-end { font-size: 9.5px; color: var(--text-dim); opacity: 0.7; margin-top: 2px; direction: ltr; unicode-bidi: plaintext; text-align: right; }
+
+  .urgency-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    margin-top: 4px;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .urgency-badge.due-today { background: var(--unpaid); color: white; animation: pulse-badge 1.5s ease-in-out infinite; }
+  .urgency-badge.due-soon { background: var(--tier-mid); color: #4A3D0F; }
+  .urgency-badge.due-later { background: rgba(255,255,255,0.08); color: var(--text-dim); }
+  .urgency-badge.overdue { background: #C94A70; color: white; }
+  @keyframes pulse-badge { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-check {
+    width: 40px; height: 40px; border-radius: 11px; border: 1.5px solid var(--unpaid);
+    background: var(--bg-elevated); color: var(--unpaid); font-size: 17px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn-check:active { transform: scale(0.85); }
+  .btn-check.checked { background: var(--paid); border-color: var(--paid); color: #1F2A22; box-shadow: 0 0 12px var(--paid-glow); }
+
+  .btn-edit {
+    width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line);
+    background: transparent; color: var(--text-dim); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+  }
+  .btn-edit:active { transform: scale(0.88); background: var(--bg-elevated); }
+
+  .ripple { position: absolute; border-radius: 50%; background: var(--paid-glow); transform: scale(0); animation: ripple-anim 0.6s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+  @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
+
+  /* ===== Per-loan progress (in chart tab) ===== */
+  .loan-progress-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .loan-progress-card::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--tier-color, #F2A65A); }
+  .lp-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .lp-name { font-size: 13px; font-weight: 600; }
+  .lp-fraction { font-family: 'Space Grotesk', sans-serif; font-size: 11.5px; color: var(--text-dim); direction: ltr; }
+  .lp-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+  .lp-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--paid), #4FA876); transition: width 0.6s cubic-bezier(0.16,1,0.3,1); }
+
+  /* ===== Generic list-page cards (expenses, debts, todos) ===== */
+  .simple-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 9px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(20px);
+    animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .simple-card::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--tier-color, #56C2E1); }
+  .simple-card .sc-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--bg-elevated);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .simple-card .sc-info { flex: 1; min-width: 0; }
+  .simple-card .sc-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .simple-card .sc-sub { font-size: 11px; color: var(--text-dim); }
+  .simple-card .sc-amount { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; direction: ltr; color: #F2A65A; }
+  .simple-card .sc-amount.credit { color: var(--paid); }
+  .simple-card .sc-amount.debt { color: var(--unpaid); }
+  .simple-card .sc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .page-header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .page-title { font-size: 19px; font-weight: 800; }
+  .page-subtitle { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+
+  .segmented {
+    display: flex; gap: 6px; background: var(--bg-card); border-radius: 12px; padding: 4px; margin-bottom: 16px;
+  }
+  .segmented button {
+    flex: 1; background: none; border: none; color: var(--text-dim);
+    font-family: 'Vazirmatn', sans-serif; font-size: 12px; font-weight: 600;
+    padding: 8px 4px; border-radius: 9px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .segmented button.active { background: #F2A65A; color: #2E2A3D; }
+
+  .pin-badge {
+    font-size: 12px;
+    color: #F2A65A;
+    flex-shrink: 0;
+  }
+
+  /* ===== Manage tab ===== */
+  .btn-add {
+    width: 100%; background: linear-gradient(135deg, #F2A65A, #E8935A); border: none; color: #2E2A3D;
+    font-family: 'Vazirmatn', sans-serif; font-size: 14px; font-weight: 700; padding: 14px;
+    border-radius: 14px; cursor: pointer; margin-bottom: 16px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 14px rgba(242,166,90,0.3);
+  }
+  .btn-add:active { transform: scale(0.97); }
+
+  .manage-card {
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 13px; display: flex; align-items: center; gap: 11px; margin-bottom: 9px;
+    position: relative; overflow: hidden;
+  }
+  .manage-card::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: var(--tier-color, #F2A65A); }
+  .manage-info { flex: 1; min-width: 0; }
+  .manage-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .manage-detail { font-size: 11px; color: var(--text-dim); direction: ltr; unicode-bidi: plaintext; text-align: right; }
+  .manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-icon {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-elevated);
+    color: var(--text-dim); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .btn-icon:active { transform: scale(0.88); }
+  .btn-icon.danger:active { background: var(--unpaid); color: white; border-color: var(--unpaid); }
+  .btn-icon.edit:active { background: #F2A65A; color: #2E2A3D; border-color: #F2A65A; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(20,17,30,0.7); backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center; z-index: 100;
+    animation: fadeIn 0.25s ease;
+  }
+  .modal-overlay.open { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-sheet {
+    background: var(--bg-elevated); border-radius: 22px 22px 0 0; padding: 22px 18px calc(24px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 560px; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-handle { width: 36px; height: 4px; background: var(--line); border-radius: 2px; margin: 0 auto 18px; }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 18px; text-align: center; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; background: var(--bg-card); border: 1px solid var(--line); border-radius: 11px;
+    color: var(--text); font-family: 'Vazirmatn', sans-serif; font-size: 14px; padding: 12px 14px;
+  }
+  .form-input:focus { outline: none; border-color: #F2A65A; }
+  .form-input.num { font-family: 'Space Grotesk', sans-serif; direction: ltr; text-align: left; }
+
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+
+  .form-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    background: var(--bg-card);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    line-height: 1.6;
+  }
+
+  .color-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .color-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.15s ease; }
+  .color-dot.selected { border-color: white; transform: scale(1.1); }
+
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-modal { flex: 1; padding: 13px; border-radius: 12px; font-family: 'Vazirmatn', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; border: none; }
+  .btn-modal.cancel { background: var(--bg-card); color: var(--text-dim); }
+  .btn-modal.save { background: #F2A65A; color: #2E2A3D; }
+  .btn-modal:active { transform: scale(0.97); }
+
+  .install-hint {
+    background: var(--bg-card); border: 1px dashed #F2A65A; border-radius: 12px; padding: 10px 13px;
+    font-size: 11px; color: var(--text-dim); margin: 16px 0 0; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .install-hint button { background: none; border: none; color: var(--text-dim); font-size: 14px; cursor: pointer; flex-shrink: 0; padding: 4px; }
+
+  footer { text-align: center; margin-top: 24px; font-size: 10.5px; color: var(--text-dim); opacity: 0.6; }
+
+  /* ===== Lock screen ===== */
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 700px 350px at 15% -5%, rgba(242,166,90,0.14), transparent),
+      radial-gradient(ellipse 600px 350px at 100% 10%, rgba(111,207,151,0.10), transparent);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .lock-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1.5px solid #F2A65A;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    margin-bottom: 18px;
+    box-shadow: 0 0 20px rgba(242,166,90,0.25);
+  }
+  .lock-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .lock-subtitle { font-size: 12px; color: var(--text-dim); margin-bottom: 28px; }
+  .lock-dots { display: flex; gap: 14px; margin-bottom: 28px; }
+  .lock-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+  .lock-dot.filled { background: #F2A65A; border-color: #F2A65A; }
+  .lock-dot.error { background: var(--unpaid); border-color: var(--unpaid); animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .lock-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    max-width: 260px;
+    width: 100%;
+  }
+  .lock-key {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .lock-key:active { background: #F2A65A; color: #2E2A3D; transform: scale(0.92); }
+  .lock-key.empty { background: none; border: none; cursor: default; }
+  .lock-key.empty:active { background: none; transform: none; }
+  .lock-error-msg { font-size: 11.5px; color: var(--unpaid); margin-top: 16px; height: 16px; }
+  .lock-setup-note { font-size: 11px; color: var(--text-dim); margin-top: 20px; text-align: center; max-width: 260px; line-height: 1.7; }
+  .lock-skip-link { font-size: 11px; color: var(--text-dim); text-decoration: underline; margin-top: 18px; cursor: pointer; background: none; border: none; }
+
+  @media (max-width: 380px) {
+    .gauge { width: 175px; height: 175px; }
+    .gauge-pct { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-icon">🔒</div>
+  <div class="lock-title" id="lockTitle">پنل اقساط قفل است</div>
+  <div class="lock-subtitle" id="lockSubtitle">رمز ۴ رقمی رو وارد کن</div>
+  <div class="lock-dots" id="lockDots">
+    <div class="lock-dot"></div><div class="lock-dot"></div><div class="lock-dot"></div><div class="lock-dot"></div>
+  </div>
+  <div class="lock-keypad" id="lockKeypad">
+    <button class="lock-key" data-num="1">۱</button>
+    <button class="lock-key" data-num="2">۲</button>
+    <button class="lock-key" data-num="3">۳</button>
+    <button class="lock-key" data-num="4">۴</button>
+    <button class="lock-key" data-num="5">۵</button>
+    <button class="lock-key" data-num="6">۶</button>
+    <button class="lock-key" data-num="7">۷</button>
+    <button class="lock-key" data-num="8">۸</button>
+    <button class="lock-key" data-num="9">۹</button>
+    <div class="lock-key empty"></div>
+    <button class="lock-key" data-num="0">۰</button>
+    <button class="lock-key" id="lockBackspace">⌫</button>
+  </div>
+  <div class="lock-error-msg" id="lockErrorMsg"></div>
+</div>
+
+<div class="wrap" id="mainWrap" style="display:none;">
+
+  <header>
+    <div class="eyebrow">پنل کنترل مالی</div>
+    <h1>اقساط بانکی</h1>
+  </header>
+
+  <div class="today-strip">
+    <div class="today-date-box">
+      <div class="dnum" id="todayDayNum">—</div>
+      <div class="dmonth" id="todayMonthAbbr">—</div>
+    </div>
+    <div class="today-info">
+      <div class="today-weekday" id="todayWeekday">—</div>
+      <div class="today-fulldate" id="todayFullDate">—</div>
+    </div>
+    <div class="today-badge-count" id="todayBadgeCount">—</div>
+  </div>
+
+  <div class="week-strip" id="weekStrip"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-view="overview">نمای کلی</button>
+    <button class="tab-btn" data-view="chart">نمودار</button>
+    <button class="tab-btn" data-view="manage">مدیریت اقساط</button>
+  </div>
+
+  <!-- ===== OVERVIEW ===== -->
+  <div class="view active" id="view-overview">
+    <div class="gauge-wrap">
+      <div class="gauge">
+        <svg viewBox="0 0 220 220">
+          <circle class="gauge-track" cx="110" cy="110" r="95"/>
+          <circle class="gauge-fill" id="gaugeFill" cx="110" cy="110" r="95" stroke-dasharray="597" stroke-dashoffset="597"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-pct" id="gaugePct">0%</div>
+          <div class="gauge-label">پرداخت شده</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button class="nav-btn" id="nextBtn">‹</button>
+      <div class="month-title" id="monthTitle">—</div>
+      <button class="nav-btn" id="prevBtn">›</button>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat-pill"><div class="stat-pill-label">جمع اقساط</div><div class="stat-pill-value" id="totalDue">—</div></div>
+      <div class="stat-pill"><div class="stat-pill-label">پرداختی</div><div class="stat-pill-value" id="totalPaid" style="color:var(--paid)">—</div></div>
+      <div class="stat-pill"><div class="stat-pill-label">باقی درآمد</div><div class="stat-pill-value" id="remaining">—</div></div>
+    </div>
+
+    <div class="income-row">
+      <span>درآمد ماهانه:</span>
+      <input type="text" id="incomeInput" inputmode="numeric">
+      <span>ت</span>
+    </div>
+
+    <div class="section-header">
+      <div class="section-label">اقساط این ماه</div>
+      <button class="btn-reset" id="resetBtn">📋 رسید ماه جدید</button>
+    </div>
+    <div class="tier-legend">
+      <span class="tier-legend-item"><span class="tier-dot" style="background:#FF6B6B"></span>بالای ۱۰ میلیون</span>
+      <span class="tier-legend-item"><span class="tier-dot" style="background:#F6D186"></span>۵ تا ۱۰ میلیون</span>
+      <span class="tier-legend-item"><span class="tier-dot" style="background:#F5F2ED"></span>زیر ۵ میلیون</span>
+    </div>
+    <div class="loan-list" id="loanList"></div>
+
+    <div class="install-hint" id="installHint">
+      <span>برای نصب مثل یک اپ: Share ← Add to Home Screen</span>
+      <button onclick="document.getElementById('installHint').style.display='none'">✕</button>
+    </div>
+  </div>
+
+  <!-- ===== CHART ===== -->
+  <div class="view" id="view-chart">
+    <div class="chart-card">
+      <div class="chart-title">مجموع بدهی باقی‌مانده (همه وام‌ها)</div>
+      <div style="display:flex; align-items:baseline; gap:8px; justify-content:center; padding:6px 0;">
+        <span id="totalRemainingDebt" style="font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:700; color:#F2A65A; direction:ltr;">—</span>
+        <span style="font-size:12px; color:var(--text-dim);">تومان</span>
+      </div>
+      <div style="text-align:center; font-size:10.5px; color:var(--text-dim);" id="totalRemainingMonths">—</div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">وضعیت این ماه</div>
+      <div class="pie-row">
+        <div class="pie-wrap">
+          <svg viewBox="0 0 96 96">
+            <circle class="pie-seg" id="pieUnpaid" cx="48" cy="48" r="40" stroke="#EB6F92" stroke-dasharray="0 251"/>
+            <circle class="pie-seg" id="piePaid" cx="48" cy="48" r="40" stroke="#6FCF97" stroke-dasharray="0 251" stroke-dashoffset="0"/>
+          </svg>
+          <div class="pie-center-label"><div class="n" id="pieCenterPct">0%</div><div class="l">پرداختی</div></div>
+        </div>
+        <div class="pie-legend">
+          <div class="pie-legend-row"><span class="lbl"><span class="legend-dot" style="background:#6FCF97"></span>پرداخت شده</span><span class="val" id="pieLegendPaid">—</span></div>
+          <div class="pie-legend-row"><span class="lbl"><span class="legend-dot" style="background:#EB6F92"></span>باقی‌مانده</span><span class="val" id="pieLegendUnpaid">—</span></div>
+          <div class="pie-legend-row"><span class="lbl"><span class="legend-dot" style="background:#56C2E1"></span>باقی درآمد</span><span class="val" id="pieLegendIncome">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">روند ۶ ماه اخیر</div>
+      <div class="bar-chart" id="trendChart"></div>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#6FCF97"></span>پرداخت شده</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#EB6F92"></span>باقی‌مانده</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">پیشرفت هر وام (چند قسط از کل پرداخت شده)</div>
+      <div id="perLoanProgress"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">سهم هر وام از کل اقساط</div>
+      <div class="loan-list" id="breakdownList"></div>
+    </div>
+  </div>
+
+  <!-- ===== MANAGE ===== -->
+  <div class="view" id="view-manage">
+    <button class="btn-add" id="addLoanBtn">＋ افزودن قسط جدید</button>
+    <div id="manageList"></div>
+    <div class="section-header" style="margin-top:22px;">
+      <div class="section-label">امنیت</div>
+    </div>
+    <button class="btn-reset" id="passwordSettingsBtn" style="width:100%; padding:12px;">🔒 تنظیم / تغییر رمز عبور</button>
+  </div>
+
+  <!-- ===== EXPENSES (هزینه‌های متفرقه) ===== -->
+  <div class="view" id="view-expenses">
+    <div class="page-header-row">
+      <div>
+        <div class="page-title">هزینه‌های متفرقه</div>
+        <div class="page-subtitle">کلاس، ورزش، و هزینه‌های ماهانه دیگر</div>
+      </div>
+    </div>
+    <button class="btn-add" id="addExpenseBtn">＋ افزودن هزینه جدید</button>
+    <div id="expenseList"></div>
+  </div>
+
+  <!-- ===== DEBTS (بدهکاری و بستانکاری) ===== -->
+  <div class="view" id="view-debts">
+    <div class="page-header-row">
+      <div>
+        <div class="page-title">بدهکاری و بستانکاری</div>
+        <div class="page-subtitle">حساب با دوستان و آشنایان</div>
+      </div>
+    </div>
+    <div class="stat-strip" style="grid-template-columns:1fr 1fr;">
+      <div class="stat-pill"><div class="stat-pill-label">جمع طلب من</div><div class="stat-pill-value" id="totalCredit" style="color:var(--paid)">—</div></div>
+      <div class="stat-pill"><div class="stat-pill-label">جمع بدهی من</div><div class="stat-pill-value" id="totalDebtOwed" style="color:var(--unpaid)">—</div></div>
+    </div>
+    <button class="btn-add" id="addDebtBtn">＋ ثبت حساب جدید</button>
+    <div id="debtList"></div>
+  </div>
+
+</div>
+
+<!-- ===== Bottom Navigation ===== -->
+<div class="bottom-nav">
+  <button class="nav-item active" data-view="overview">
+    <span class="nav-icon">🏠</span><span class="nav-label">خانه</span>
+  </button>
+  <button class="nav-item" data-view="chart">
+    <span class="nav-icon">📊</span><span class="nav-label">نمودار</span>
+  </button>
+  <button class="nav-item" data-view="manage">
+    <span class="nav-icon">🏦</span><span class="nav-label">اقساط</span>
+  </button>
+  <button class="nav-item" id="moreNavBtn">
+    <span class="nav-icon">☰</span><span class="nav-label">بیشتر</span>
+  </button>
+</div>
+
+<!-- ===== More Sheet ===== -->
+<div class="more-sheet-overlay" id="moreSheetOverlay">
+  <div class="more-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">بخش‌های بیشتر</div>
+    <div class="more-grid">
+      <div class="more-item" data-view="expenses">
+        <span class="mi-icon">🎒</span>
+        <span class="mi-label">هزینه‌های متفرقه</span>
+      </div>
+      <div class="more-item" data-view="debts">
+        <span class="mi-icon">🤝</span>
+        <span class="mi-label">بدهکاری و بستانکاری</span>
+      </div>
+      <div class="more-item" data-view="manage">
+        <span class="mi-icon">⚙️</span>
+        <span class="mi-label">مدیریت و امنیت</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">افزودن قسط جدید</div>
+
+    <div class="form-group">
+      <label class="form-label">نام وام / بانک</label>
+      <input type="text" class="form-input" id="formName" placeholder="مثلاً: بانک ملی">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">مبلغ قسط (تومان)</label>
+        <input type="text" class="form-input num" id="formAmount" inputmode="numeric" placeholder="۵٬۰۰۰٬۰۰۰">
+      </div>
+      <div class="form-group">
+        <label class="form-label">روز سررسید (۱-۳۱)</label>
+        <input type="text" class="form-input num" id="formDay" inputmode="numeric" placeholder="۲۰">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">تاریخ پایان (شمسی، مثال: ۱۴۰۷/۰۱/۱۳)</label>
+      <input type="text" class="form-input num" id="formEnd" placeholder="۱۴۰۷/۰۱/۱۳">
+    </div>
+
+    <div class="form-hint">🎨 رنگ کارت خودکار بر اساس مبلغ تنظیم می‌شه: قرمز (بالای ۱۰ میلیون)، زرد (۵ تا ۱۰ میلیون)، سفید (زیر ۵ میلیون)</div>
+
+    <div class="modal-btns">
+      <button class="btn-modal cancel" id="modalCancel">انصراف</button>
+      <button class="btn-modal save" id="modalSave">ذخیره</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EXPENSE MODAL ===== -->
+<div class="modal-overlay" id="expenseModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="expenseModalTitle">افزودن هزینه جدید</div>
+
+    <div class="form-group">
+      <label class="form-label">عنوان هزینه</label>
+      <input type="text" class="form-input" id="expFormName" placeholder="مثلاً: کلاس زبان سارا">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">مبلغ (تومان)</label>
+        <input type="text" class="form-input num" id="expFormAmount" inputmode="numeric" placeholder="۱٬۰۰۰٬۰۰۰">
+      </div>
+      <div class="form-group">
+        <label class="form-label">روز پرداخت (۱-۳۱، اختیاری)</label>
+        <input type="text" class="form-input num" id="expFormDay" inputmode="numeric" placeholder="۱۰">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">توضیحات (اختیاری)</label>
+      <input type="text" class="form-input" id="expFormNote" placeholder="مثلاً: ترم پاییز">
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-modal cancel" id="expModalCancel">انصراف</button>
+      <button class="btn-modal save" id="expModalSave">ذخیره</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DEBT MODAL ===== -->
+<div class="modal-overlay" id="debtModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="debtModalTitle">ثبت حساب جدید</div>
+
+    <div class="form-group">
+      <label class="form-label">نام شخص</label>
+      <input type="text" class="form-input" id="debtFormName" placeholder="مثلاً: علی رضایی">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">نوع</label>
+      <div class="segmented" id="debtTypeSegmented">
+        <button type="button" class="active" data-type="credit">طلب من (به من بدهکاره)</button>
+        <button type="button" data-type="debt">بدهی من (من بدهکارم)</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">مبلغ (تومان)</label>
+        <input type="text" class="form-input num" id="debtFormAmount" inputmode="numeric" placeholder="۵٬۰۰۰٬۰۰۰">
+      </div>
+      <div class="form-group">
+        <label class="form-label">تاریخ (شمسی، اختیاری)</label>
+        <input type="text" class="form-input num" id="debtFormDate" placeholder="۱۴۰۵/۰۵/۱۸">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">توضیحات (اختیاری)</label>
+      <input type="text" class="form-input" id="debtFormNote" placeholder="بابت چی بوده؟">
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-modal cancel" id="debtModalCancel">انصراف</button>
+      <button class="btn-modal save" id="debtModalSave">ذخیره</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#F2A65A','#6FCF97','#EB6F92','#56C2E1','#C792EA','#F6D186','#7FDBCA','#F0876E','#A6D189','#E8A2C4','#8FA8DE'];
+
+const DEFAULT_LOANS = [
+  { id: 'mehr_alef', name: 'مهر ایران (الف)', amount: 5470000, day: 3, endJalali: '1407/11/03', color: '#F2A65A' },
+  { id: 'resalat_hanieh', name: 'رسالت هانیه', amount: 2500000, day: 8, endJalali: '1406/05/08', color: '#6FCF97' },
+  { id: 'mehr_baba3', name: 'مهر ایران (بابا +۳)', amount: 6000000, day: 13, endJalali: '1407/01/13', color: '#EB6F92' },
+  { id: 'tejarat_modarres', name: 'تجارت مدرس', amount: 3880000, day: 13, endJalali: '1406/05/13', color: '#56C2E1' },
+  { id: 'resalat_1', name: 'رسالت ۱', amount: 4600000, day: 16, endJalali: '1405/12/16', color: '#C792EA' },
+  { id: 'resalat_2', name: 'رسالت ۲', amount: 14500000, day: 18, endJalali: '1405/12/18', color: '#F6D186' },
+  { id: 'mehr_18', name: 'مهر ایران', amount: 7300000, day: 18, endJalali: '1407/03/18', color: '#7FDBCA' },
+  { id: 'bank_mellat', name: 'بانک ملت', amount: 5700000, day: 20, endJalali: '1409/07/21', color: '#F0876E' },
+  { id: 'bime_mashin', name: 'بیمه ماشین', amount: 1500000, day: 20, endJalali: '1405/06/20', color: '#A6D189' },
+  { id: 'mehr_26', name: 'مهر ایران', amount: 11000000, day: 26, endJalali: '1407/01/26', color: '#E8A2C4' },
+  { id: 'resalat_3', name: 'رسالت ۳', amount: 1000000, day: 30, endJalali: '1405/11/29', color: '#8FA8DE' },
+];
+
+const DEFAULT_INCOME = 70000000;
+const STORAGE_PREFIX = 'aghsat_v2_';
+const JALALI_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const WEEKDAY_NAMES = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+const WEEKDAY_SHORT = ['ی','د','س','چ','پ','ج','ش'];
+
+function getAmountTier(amount) {
+  if (amount > 10000000) return { color: '#FF6B6B', glow: 'rgba(255,107,107,0.4)', label: 'بالا' };
+  if (amount >= 5000000) return { color: '#F6D186', glow: 'rgba(246,209,134,0.4)', label: 'متوسط' };
+  return { color: '#F5F2ED', glow: 'rgba(245,242,237,0.25)', label: 'کم' };
+}
+
+// Days in a Jalali month (approximation: months 1-6 = 31, 7-11 = 30, 12 = 29/30)
+function jalaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  // esfand: leap year check (approximate 33-year cycle rule)
+  const cycle = jy % 33;
+  const leapYears = [1,5,9,13,17,22,26,30];
+  return leapYears.includes(cycle) ? 30 : 29;
+}
+
+// Returns signed days from today to the loan's next due date in the given active month
+function daysUntilDue(loan, jy, jm, todayJY, todayJM, todayJD) {
+  // if not same month as today, just approximate using month distance (not used for "due today" logic)
+  if (jy !== todayJY || jm !== todayJM) return null;
+  return loan.day - todayJD;
+}
+
+function gregorianToJalali(gy, gm, gd) {
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  let gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365*gy) + (parseInt((gy2+3)/4)) - (parseInt((gy2+99)/100)) + (parseInt((gy2+399)/400)) - 80 + gd + g_d_m[gm-1];
+  jy += 33*(parseInt(days/12053)); days %= 12053;
+  jy += 4*(parseInt(days/1461)); days %= 1461;
+  if (days > 365) { jy += parseInt((days-1)/365); days = (days-1)%365; }
+  let jm, jd;
+  if (days < 186) { jm = 1 + parseInt(days/31); jd = 1 + (days%31); }
+  else { jm = 7 + parseInt((days-186)/30); jd = 1 + ((days-186)%30); }
+  return [jy, jm, jd];
+}
+function todayJalali() { const now = new Date(); return gregorianToJalali(now.getFullYear(), now.getMonth()+1, now.getDate()); }
+
+let [curJY, curJM] = todayJalali();
+const [todayJY, todayJM, todayJD] = todayJalali();
+let income = DEFAULT_INCOME;
+let LOANS = [];
+let editingId = null;
+
+function jalaliWeekday(gy, gm, gd) {
+  // JS getDay(): 0=Sunday...6=Saturday. Our WEEKDAY_NAMES already starts at Sunday.
+  const d = new Date(gy, gm - 1, gd);
+  return d.getDay();
+}
+
+function renderCalendarStrip() {
+  const now = new Date();
+  const wd = now.getDay(); // 0=Sun..6=Sat, matches WEEKDAY_NAMES order
+  document.getElementById('todayDayNum').textContent = todayJD;
+  document.getElementById('todayMonthAbbr').textContent = JALALI_MONTHS[todayJM-1].slice(0,4);
+  document.getElementById('todayWeekday').textContent = WEEKDAY_NAMES[wd];
+  document.getElementById('todayFullDate').textContent = `${todayJD} ${JALALI_MONTHS[todayJM-1]} ${todayJY}`;
+
+  // How many unpaid loans are due today or overdue this month
+  const mk = monthKey(todayJY, todayJM);
+  const paidSet = getPaidSet(mk);
+  const activeLoans = getActiveLoansForMonth(todayJY, todayJM);
+  const dueTodayOrPast = activeLoans.filter(l => !paidSet.has(l.id) && l.day <= todayJD);
+  const badgeEl = document.getElementById('todayBadgeCount');
+  if (dueTodayOrPast.length > 0) {
+    badgeEl.textContent = `${dueTodayOrPast.length} قسط معوق`;
+    badgeEl.classList.remove('safe');
+  } else {
+    badgeEl.textContent = 'وضعیت خوب ✓';
+    badgeEl.classList.add('safe');
+  }
+
+  // Week strip: show the 7 days of the current week (Sat-Fri, Iranian week) centered on today
+  const weekStripEl = document.getElementById('weekStrip');
+  const dueDays = new Set(activeLoans.filter(l => !paidSet.has(l.id)).map(l => l.day));
+  // Build week starting from Saturday
+  const todayDow = now.getDay(); // 0=Sun..6=Sat
+  const satOffset = (todayDow + 1) % 7; // days since last Saturday
+  let cells = [];
+  for (let i = -satOffset; i < -satOffset + 7; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + i);
+    const [jy, jm, jd] = gregorianToJalali(d.getFullYear(), d.getMonth()+1, d.getDate());
+    const isToday = i === 0;
+    const dow = d.getDay();
+    cells.push({ jd, dow, isToday, hasDue: dueDays.has(jd) && jm === todayJM && jy === todayJY });
+  }
+  weekStripEl.innerHTML = cells.map(c => `
+    <div class="week-day-cell ${c.isToday ? 'today' : ''}">
+      <div class="wname">${WEEKDAY_SHORT[c.dow]}</div>
+      <div class="wnum">${c.jd}</div>
+      <div class="wdot ${c.hasDue ? 'has-due' : ''}"></div>
+    </div>
+  `).join('');
+}
+
+function formatToman(n) { return n.toLocaleString('en-US'); }
+function monthKey(jy, jm) { return `${jy}-${String(jm).padStart(2,'0')}`; }
+
+function loadLoans() {
+  try {
+    const v = localStorage.getItem(STORAGE_PREFIX + 'loans');
+    LOANS = v ? JSON.parse(v) : JSON.parse(JSON.stringify(DEFAULT_LOANS));
+  } catch (e) { LOANS = JSON.parse(JSON.stringify(DEFAULT_LOANS)); }
+}
+function saveLoans() {
+  try { localStorage.setItem(STORAGE_PREFIX + 'loans', JSON.stringify(LOANS)); } catch (e) {}
+}
+function loadIncome() {
+  try { const v = localStorage.getItem(STORAGE_PREFIX + 'income'); if (v) income = parseInt(v); } catch (e) {}
+}
+function saveIncome(val) {
+  income = val;
+  try { localStorage.setItem(STORAGE_PREFIX + 'income', String(val)); } catch (e) {}
+}
+function getPaidSet(mk) {
+  try { const v = localStorage.getItem(STORAGE_PREFIX + 'paid_' + mk); if (v) return new Set(JSON.parse(v)); } catch (e) {}
+  return new Set();
+}
+function setPaid(mk, loanId, isPaid) {
+  const paidSet = getPaidSet(mk);
+  if (isPaid) paidSet.add(loanId); else paidSet.delete(loanId);
+  try { localStorage.setItem(STORAGE_PREFIX + 'paid_' + mk, JSON.stringify([...paidSet])); } catch (e) {}
+  return paidSet;
+}
+function isLoanActiveInMonth(loan, jy, jm) {
+  if (!loan.endJalali) return true;
+  const parts = loan.endJalali.split('/').map(Number);
+  if (parts.length < 2) return true;
+  const [ey, em] = parts;
+  if (jy > ey) return false;
+  if (jy === ey && jm > em) return false;
+  return true;
+}
+function isStandalone() { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+
+const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 95;
+function updateGauge(pct) {
+  const fill = document.getElementById('gaugeFill');
+  const offset = GAUGE_CIRCUMFERENCE * (1 - pct / 100);
+  fill.style.strokeDasharray = GAUGE_CIRCUMFERENCE;
+  fill.style.strokeDashoffset = offset;
+  let stroke = '#F2A65A';
+  if (pct >= 100) stroke = '#6FCF97';
+  else if (pct === 0) stroke = '#EB6F92';
+  fill.style.stroke = stroke;
+  const pctEl = document.getElementById('gaugePct');
+  pctEl.textContent = pct + '%';
+  pctEl.style.color = pct >= 100 ? '#6FCF97' : (pct === 0 ? '#EB6F92' : '#F5F2ED');
+}
+
+function getActiveLoansForMonth(jy, jm) {
+  return LOANS.filter(l => isLoanActiveInMonth(l, jy, jm));
+}
+
+function renderOverview(skipCardAnim) {
+  const mk = monthKey(curJY, curJM);
+  const paidSet = getPaidSet(mk);
+  const activeLoans = getActiveLoansForMonth(curJY, curJM);
+  const totalDue = activeLoans.reduce((s,l) => s + l.amount, 0);
+  const totalPaid = activeLoans.filter(l => paidSet.has(l.id)).reduce((s,l) => s + l.amount, 0);
+  const remaining = income - totalDue;
+  const pct = totalDue > 0 ? Math.round((totalPaid/totalDue)*100) : 100;
+
+  document.getElementById('monthTitle').textContent = `${JALALI_MONTHS[curJM-1]} ${curJY}`;
+  document.getElementById('totalDue').textContent = formatToman(totalDue);
+  document.getElementById('totalPaid').textContent = formatToman(totalPaid);
+  const remEl = document.getElementById('remaining');
+  remEl.textContent = formatToman(remaining);
+  remEl.className = 'stat-pill-value ' + (remaining < 5000000 ? 'tight' : 'ok');
+  updateGauge(pct);
+
+  const incomeInput = document.getElementById('incomeInput');
+  if (document.activeElement !== incomeInput) incomeInput.value = income.toLocaleString('en-US');
+
+  const listEl = document.getElementById('loanList');
+  if (activeLoans.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">این ماه قسطی فعال نیست 🎉</div>`;
+    return;
+  }
+
+  const unpaid = activeLoans.filter(l => !paidSet.has(l.id)).sort((a,b) => a.day - b.day);
+  const paid = activeLoans.filter(l => paidSet.has(l.id)).sort((a,b) => a.day - b.day);
+  const sorted = [...unpaid, ...paid];
+
+  listEl.innerHTML = sorted.map((loan, i) => {
+    const isPaid = paidSet.has(loan.id);
+    const tier = getAmountTier(loan.amount);
+    let urgencyHtml = '';
+    if (!isPaid && curJY === todayJY && curJM === todayJM) {
+      const diff = loan.day - todayJD;
+      if (diff < 0) {
+        urgencyHtml = `<span class="urgency-badge overdue">⚠ ${Math.abs(diff)} روز گذشته</span>`;
+      } else if (diff === 0) {
+        urgencyHtml = `<span class="urgency-badge due-today">🔴 امروز سررسیده</span>`;
+      } else if (diff <= 3) {
+        urgencyHtml = `<span class="urgency-badge due-soon">⏳ ${diff} روز مانده</span>`;
+      } else {
+        urgencyHtml = `<span class="urgency-badge due-later">${diff} روز مانده</span>`;
+      }
+    }
+    return `
+      <div class="loan-card ${isPaid ? 'paid' : ''}" data-id="${loan.id}" style="--tier-color:${tier.color}; --tier-glow:${tier.glow}; animation-delay:${skipCardAnim ? 0 : i * 0.06 + 0.1}s">
+        <div class="row-num">${i + 1}</div>
+        <div class="day-orb"><span class="num">${loan.day}</span><span class="suffix">ام</span></div>
+        <div class="loan-info">
+          <div class="loan-name">${loan.name}</div>
+          <div class="loan-amount">${formatToman(loan.amount)} ت</div>
+          ${urgencyHtml}
+        </div>
+        <div class="loan-end">${loan.endJalali || ''}</div>
+        <button class="btn-check ${isPaid ? 'checked' : ''}" data-id="${loan.id}">${isPaid ? '✓' : ''}</button>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.btn-check').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const currentlyPaid = paidSet.has(id);
+      const card = btn.closest('.loan-card');
+      if (!currentlyPaid) {
+        const ripple = document.createElement('div');
+        const rect = btn.getBoundingClientRect();
+        const size = 60;
+        ripple.className = 'ripple';
+        ripple.style.width = size + 'px';
+        ripple.style.height = size + 'px';
+        ripple.style.left = (rect.left - card.getBoundingClientRect().left + rect.width/2 - size/2) + 'px';
+        ripple.style.top = (rect.top - card.getBoundingClientRect().top + rect.height/2 - size/2) + 'px';
+        card.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+        card.classList.add('settling');
+        setTimeout(() => card.classList.remove('settling'), 500);
+      }
+      setPaid(mk, id, !currentlyPaid);
+      setTimeout(() => { renderOverview(true); renderChart(); }, currentlyPaid ? 0 : 420);
+    });
+  });
+}
+
+function countPaidMonthsForLoan(loanId) {
+  // Scan localStorage for all paid_YYYY-MM keys that include this loan id
+  let count = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(STORAGE_PREFIX + 'paid_')) {
+        const v = localStorage.getItem(key);
+        if (v) {
+          const arr = JSON.parse(v);
+          if (arr.includes(loanId)) count++;
+        }
+      }
+    }
+  } catch (e) {}
+  return count;
+}
+
+function renderPerLoanProgress() {
+  const container = document.getElementById('perLoanProgress');
+  if (!container) return;
+  if (LOANS.length === 0) {
+    container.innerHTML = `<div class="empty-state">وامی ثبت نشده</div>`;
+    return;
+  }
+  container.innerHTML = LOANS.map(loan => {
+    const tier = getAmountTier(loan.amount);
+    const paidMonths = countPaidMonthsForLoan(loan.id);
+    let totalMonths = null;
+    if (loan.endJalali) {
+      const parts = loan.endJalali.split('/').map(Number);
+      if (parts.length >= 2) {
+        const [ey, em] = parts;
+        // Estimate total duration as months from (end - some horizon). We don't know the loan's start,
+        // so we show paid vs. months remaining until end as a practical proxy.
+        const monthsLeftFromNow = Math.max((ey - todayJY) * 12 + (em - todayJM), 0);
+        totalMonths = paidMonths + monthsLeftFromNow;
+      }
+    }
+    const pct = totalMonths && totalMonths > 0 ? Math.min(Math.round((paidMonths / totalMonths) * 100), 100) : 0;
+    return `
+      <div class="loan-progress-card" style="--tier-color:${tier.color}">
+        <div class="lp-header">
+          <span class="lp-name">${loan.name}</span>
+          <span class="lp-fraction">${totalMonths ? paidMonths + ' / ' + totalMonths + ' ماه' : paidMonths + ' ماه پرداخت شده'}</span>
+        </div>
+        <div class="lp-track"><div class="lp-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderChart() {
+  const mk = monthKey(curJY, curJM);
+  const paidSet = getPaidSet(mk);
+  const activeLoans = getActiveLoansForMonth(curJY, curJM);
+  const totalDue = activeLoans.reduce((s,l) => s + l.amount, 0);
+  const totalPaid = activeLoans.filter(l => paidSet.has(l.id)).reduce((s,l) => s + l.amount, 0);
+  const totalUnpaid = totalDue - totalPaid;
+  const remaining = Math.max(income - totalDue, 0);
+  const pct = totalDue > 0 ? Math.round((totalPaid/totalDue)*100) : 100;
+
+  // Total remaining debt across ALL loans until their end dates
+  let totalDebt = 0;
+  let maxMonthsLeft = 0;
+  LOANS.forEach(loan => {
+    if (!loan.endJalali) return;
+    const parts = loan.endJalali.split('/').map(Number);
+    if (parts.length < 2) return;
+    const [ey, em] = parts;
+    let monthsLeft = (ey - curJY) * 12 + (em - curJM);
+    if (monthsLeft < 0) monthsLeft = 0;
+    totalDebt += loan.amount * monthsLeft;
+    if (monthsLeft > maxMonthsLeft) maxMonthsLeft = monthsLeft;
+  });
+  const totalDebtEl = document.getElementById('totalRemainingDebt');
+  const totalMonthsEl = document.getElementById('totalRemainingMonths');
+  if (totalDebtEl) totalDebtEl.textContent = formatToman(totalDebt);
+  if (totalMonthsEl) totalMonthsEl.textContent = `طولانی‌ترین وام ${maxMonthsLeft} ماه دیگر تمام می‌شود`;
+
+  renderPerLoanProgress();
+
+  const CIRC = 2 * Math.PI * 40;
+  const paidLen = totalDue > 0 ? (totalPaid/totalDue) * CIRC : CIRC;
+  const unpaidLen = CIRC - paidLen;
+  document.getElementById('piePaid').setAttribute('stroke-dasharray', `${paidLen} ${CIRC}`);
+  document.getElementById('pieUnpaid').setAttribute('stroke-dasharray', `${unpaidLen} ${CIRC}`);
+  document.getElementById('pieUnpaid').setAttribute('stroke-dashoffset', -paidLen);
+  document.getElementById('pieCenterPct').textContent = pct + '%';
+  document.getElementById('pieLegendPaid').textContent = formatToman(totalPaid) + ' ت';
+  document.getElementById('pieLegendUnpaid').textContent = formatToman(totalUnpaid) + ' ت';
+  document.getElementById('pieLegendIncome').textContent = formatToman(remaining) + ' ت';
+
+  const trendEl = document.getElementById('trendChart');
+  const months = [];
+  let ty = curJY, tm = curJM;
+  for (let i = 0; i < 6; i++) {
+    months.unshift([ty, tm]);
+    tm--;
+    if (tm < 1) { tm = 12; ty--; }
+  }
+  const trendData = months.map(([jy, jm]) => {
+    const key = monthKey(jy, jm);
+    const pSet = getPaidSet(key);
+    const active = getActiveLoansForMonth(jy, jm);
+    const due = active.reduce((s,l) => s + l.amount, 0);
+    const paidAmt = active.filter(l => pSet.has(l.id)).reduce((s,l) => s + l.amount, 0);
+    return { jy, jm, due, paidAmt, unpaidAmt: due - paidAmt };
+  });
+  const maxVal = Math.max(...trendData.map(d => d.due), 1);
+
+  trendEl.innerHTML = trendData.map(d => {
+    const paidH = (d.paidAmt / maxVal) * 100;
+    const unpaidH = (d.unpaidAmt / maxVal) * 100;
+    return `
+      <div class="bar-group">
+        <div class="bar-track" style="flex-direction:column-reverse; display:flex;">
+          <div class="bar-fill unpaid" style="height:${unpaidH}%"></div>
+          <div class="bar-fill paid" style="height:${paidH}%; border-radius:0;"></div>
+        </div>
+        <div class="bar-month-label">${JALALI_MONTHS[d.jm-1].slice(0,3)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const breakdownEl = document.getElementById('breakdownList');
+  if (activeLoans.length === 0) {
+    breakdownEl.innerHTML = `<div class="empty-state">این ماه قسطی نیست</div>`;
+  } else {
+    const sortedByAmount = [...activeLoans].sort((a,b) => b.amount - a.amount);
+    breakdownEl.innerHTML = sortedByAmount.map(loan => {
+      const share = totalDue > 0 ? Math.round((loan.amount / totalDue) * 100) : 0;
+      const isPaid = paidSet.has(loan.id);
+      const tier = getAmountTier(loan.amount);
+      return `
+        <div class="loan-card ${isPaid ? 'paid' : ''}" style="--tier-color:${tier.color}; --tier-glow:${tier.glow}; animation:none; opacity:1; transform:none;">
+          <div class="day-orb" style="width:36px;height:36px;"><span class="num" style="font-size:11px;">${share}%</span></div>
+          <div class="loan-info">
+            <div class="loan-name">${loan.name}</div>
+            <div class="loan-amount">${formatToman(loan.amount)} ت</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderManage() {
+  const listEl = document.getElementById('manageList');
+  if (LOANS.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">هنوز قسطی اضافه نکردی</div>`;
+    return;
+  }
+  const sorted = [...LOANS].sort((a,b) => a.day - b.day);
+  listEl.innerHTML = sorted.map(loan => {
+    const tier = getAmountTier(loan.amount);
+    return `
+    <div class="manage-card" style="--tier-color:${tier.color}">
+      <div class="manage-info">
+        <div class="manage-name">${loan.name}</div>
+        <div class="manage-detail">${formatToman(loan.amount)} ت · روز ${loan.day} · پایان ${loan.endJalali || '—'}</div>
+      </div>
+      <div class="manage-actions">
+        <button class="btn-icon edit" data-id="${loan.id}" data-action="edit">✎</button>
+        <button class="btn-icon danger" data-id="${loan.id}" data-action="delete">✕</button>
+      </div>
+    </div>
+  `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-action="edit"]').forEach(btn => {
+    btn.addEventListener('click', () => openModal(btn.getAttribute('data-id')));
+  });
+  listEl.querySelectorAll('[data-action="delete"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const loan = LOANS.find(l => l.id === id);
+      if (confirm(`قسط «${loan.name}» حذف بشه؟`)) {
+        LOANS = LOANS.filter(l => l.id !== id);
+        saveLoans();
+        renderAll();
+      }
+    });
+  });
+}
+
+function renderAll() {
+  renderCalendarStrip();
+  renderOverview(true);
+  renderChart();
+  renderManage();
+}
+
+function changeMonth(delta) {
+  curJM += delta;
+  if (curJM > 12) { curJM = 1; curJY++; }
+  if (curJM < 1) { curJM = 12; curJY--; }
+  renderOverview(false);
+  renderChart();
+}
+
+function resetMonth() {
+  const mk = monthKey(curJY, curJM);
+  try { localStorage.removeItem(STORAGE_PREFIX + 'paid_' + mk); } catch (e) {}
+  renderOverview(false);
+  renderChart();
+}
+
+// ===== EXPENSES (هزینه‌های متفرقه) =====
+let EXPENSES = [];
+let editingExpenseId = null;
+
+function loadExpenses() {
+  try {
+    const v = localStorage.getItem(STORAGE_PREFIX + 'expenses');
+    EXPENSES = v ? JSON.parse(v) : [];
+  } catch (e) { EXPENSES = []; }
+}
+function saveExpenses() {
+  try { localStorage.setItem(STORAGE_PREFIX + 'expenses', JSON.stringify(EXPENSES)); } catch (e) {}
+}
+
+function renderExpenses() {
+  const listEl = document.getElementById('expenseList');
+  if (EXPENSES.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">هنوز هزینه‌ای اضافه نکردی 🎒</div>`;
+    return;
+  }
+  const sorted = [...EXPENSES].sort((a,b) => (a.day || 99) - (b.day || 99));
+  listEl.innerHTML = sorted.map(exp => `
+    <div class="simple-card" style="--tier-color:#C792EA">
+      <div class="sc-icon">🎒</div>
+      <div class="sc-info">
+        <div class="sc-title">${exp.name}</div>
+        <div class="sc-sub">${exp.day ? 'روز ' + exp.day + ' هر ماه' : ''}${exp.note ? (exp.day ? ' · ' : '') + exp.note : ''}</div>
+      </div>
+      <div class="sc-amount">${formatToman(exp.amount)} ت</div>
+      <div class="sc-actions">
+        <button class="btn-icon edit" data-id="${exp.id}" data-action="edit-exp">✎</button>
+        <button class="btn-icon danger" data-id="${exp.id}" data-action="delete-exp">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('[data-action="edit-exp"]').forEach(btn => {
+    btn.addEventListener('click', () => openExpenseModal(btn.getAttribute('data-id')));
+  });
+  listEl.querySelectorAll('[data-action="delete-exp"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const exp = EXPENSES.find(e => e.id === id);
+      if (confirm(`هزینه «${exp.name}» حذف بشه؟`)) {
+        EXPENSES = EXPENSES.filter(e => e.id !== id);
+        saveExpenses();
+        renderExpenses();
+      }
+    });
+  });
+}
+
+function openExpenseModal(id) {
+  editingExpenseId = id || null;
+  const modal = document.getElementById('expenseModalOverlay');
+  const title = document.getElementById('expenseModalTitle');
+  if (id) {
+    const exp = EXPENSES.find(e => e.id === id);
+    title.textContent = 'ویرایش هزینه';
+    document.getElementById('expFormName').value = exp.name;
+    document.getElementById('expFormAmount').value = exp.amount.toLocaleString('en-US');
+    document.getElementById('expFormDay').value = exp.day || '';
+    document.getElementById('expFormNote').value = exp.note || '';
+  } else {
+    title.textContent = 'افزودن هزینه جدید';
+    document.getElementById('expFormName').value = '';
+    document.getElementById('expFormAmount').value = '';
+    document.getElementById('expFormDay').value = '';
+    document.getElementById('expFormNote').value = '';
+  }
+  modal.classList.add('open');
+}
+function closeExpenseModal() {
+  document.getElementById('expenseModalOverlay').classList.remove('open');
+  editingExpenseId = null;
+}
+document.getElementById('addExpenseBtn').addEventListener('click', () => openExpenseModal(null));
+document.getElementById('expModalCancel').addEventListener('click', closeExpenseModal);
+document.getElementById('expenseModalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'expenseModalOverlay') closeExpenseModal();
+});
+document.getElementById('expFormAmount').addEventListener('input', (e) => {
+  const digits = e.target.value.replace(/[^0-9]/g, '');
+  e.target.value = digits ? parseInt(digits).toLocaleString('en-US') : '';
+});
+document.getElementById('expModalSave').addEventListener('click', () => {
+  const name = document.getElementById('expFormName').value.trim();
+  const amount = parseInt(document.getElementById('expFormAmount').value.replace(/[^0-9]/g, '')) || 0;
+  const day = parseInt(document.getElementById('expFormDay').value.replace(/[^0-9]/g, '')) || null;
+  const note = document.getElementById('expFormNote').value.trim();
+
+  if (!name || amount <= 0) {
+    alert('لطفاً نام و مبلغ درست رو وارد کن.');
+    return;
+  }
+  if (editingExpenseId) {
+    const exp = EXPENSES.find(e => e.id === editingExpenseId);
+    exp.name = name; exp.amount = amount; exp.day = day; exp.note = note;
+  } else {
+    EXPENSES.push({ id: 'exp_' + Date.now(), name, amount, day, note });
+  }
+  saveExpenses();
+  closeExpenseModal();
+  renderExpenses();
+});
+
+// ===== DEBTS (بدهکاری و بستانکاری) =====
+let DEBTS = [];
+let editingDebtId = null;
+let selectedDebtType = 'credit';
+
+function loadDebts() {
+  try {
+    const v = localStorage.getItem(STORAGE_PREFIX + 'debts');
+    DEBTS = v ? JSON.parse(v) : [];
+  } catch (e) { DEBTS = []; }
+}
+function saveDebts() {
+  try { localStorage.setItem(STORAGE_PREFIX + 'debts', JSON.stringify(DEBTS)); } catch (e) {}
+}
+
+function renderDebts() {
+  const totalCredit = DEBTS.filter(d => d.type === 'credit').reduce((s,d) => s + d.amount, 0);
+  const totalDebt = DEBTS.filter(d => d.type === 'debt').reduce((s,d) => s + d.amount, 0);
+  document.getElementById('totalCredit').textContent = formatToman(totalCredit) + ' ت';
+  document.getElementById('totalDebtOwed').textContent = formatToman(totalDebt) + ' ت';
+
+  const listEl = document.getElementById('debtList');
+  if (DEBTS.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">هنوز حسابی ثبت نکردی 🤝</div>`;
+    return;
+  }
+  const sorted = [...DEBTS].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  listEl.innerHTML = sorted.map(d => {
+    const isCredit = d.type === 'credit';
+    return `
+    <div class="simple-card" style="--tier-color:${isCredit ? '#6FCF97' : '#EB6F92'}">
+      <div class="sc-icon">${isCredit ? '📥' : '📤'}</div>
+      <div class="sc-info">
+        <div class="sc-title">${d.name}</div>
+        <div class="sc-sub">${isCredit ? 'به من بدهکار است' : 'من بدهکارم'}${d.date ? ' · ' + d.date : ''}${d.note ? ' · ' + d.note : ''}</div>
+      </div>
+      <div class="sc-amount ${isCredit ? 'credit' : 'debt'}">${formatToman(d.amount)} ت</div>
+      <div class="sc-actions">
+        <button class="btn-icon edit" data-id="${d.id}" data-action="edit-debt">✎</button>
+        <button class="btn-icon danger" data-id="${d.id}" data-action="delete-debt">✕</button>
+      </div>
+    </div>
+  `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-action="edit-debt"]').forEach(btn => {
+    btn.addEventListener('click', () => openDebtModal(btn.getAttribute('data-id')));
+  });
+  listEl.querySelectorAll('[data-action="delete-debt"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const d = DEBTS.find(x => x.id === id);
+      if (confirm(`حساب «${d.name}» حذف بشه؟`)) {
+        DEBTS = DEBTS.filter(x => x.id !== id);
+        saveDebts();
+        renderDebts();
+      }
+    });
+  });
+}
+
+function openDebtModal(id) {
+  editingDebtId = id || null;
+  const modal = document.getElementById('debtModalOverlay');
+  const title = document.getElementById('debtModalTitle');
+  const segButtons = document.querySelectorAll('#debtTypeSegmented button');
+  if (id) {
+    const d = DEBTS.find(x => x.id === id);
+    title.textContent = 'ویرایش حساب';
+    document.getElementById('debtFormName').value = d.name;
+    document.getElementById('debtFormAmount').value = d.amount.toLocaleString('en-US');
+    document.getElementById('debtFormDate').value = d.date || '';
+    document.getElementById('debtFormNote').value = d.note || '';
+    selectedDebtType = d.type;
+  } else {
+    title.textContent = 'ثبت حساب جدید';
+    document.getElementById('debtFormName').value = '';
+    document.getElementById('debtFormAmount').value = '';
+    document.getElementById('debtFormDate').value = '';
+    document.getElementById('debtFormNote').value = '';
+    selectedDebtType = 'credit';
+  }
+  segButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-type') === selectedDebtType));
+  modal.classList.add('open');
+}
+function closeDebtModal() {
+  document.getElementById('debtModalOverlay').classList.remove('open');
+  editingDebtId = null;
+}
+document.getElementById('addDebtBtn').addEventListener('click', () => openDebtModal(null));
+document.getElementById('debtModalCancel').addEventListener('click', closeDebtModal);
+document.getElementById('debtModalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'debtModalOverlay') closeDebtModal();
+});
+document.querySelectorAll('#debtTypeSegmented button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#debtTypeSegmented button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedDebtType = btn.getAttribute('data-type');
+  });
+});
+document.getElementById('debtFormAmount').addEventListener('input', (e) => {
+  const digits = e.target.value.replace(/[^0-9]/g, '');
+  e.target.value = digits ? parseInt(digits).toLocaleString('en-US') : '';
+});
+document.getElementById('debtModalSave').addEventListener('click', () => {
+  const name = document.getElementById('debtFormName').value.trim();
+  const amount = parseInt(document.getElementById('debtFormAmount').value.replace(/[^0-9]/g, '')) || 0;
+  const date = document.getElementById('debtFormDate').value.trim();
+  const note = document.getElementById('debtFormNote').value.trim();
+
+  if (!name || amount <= 0) {
+    alert('لطفاً نام و مبلغ درست رو وارد کن.');
+    return;
+  }
+  if (editingDebtId) {
+    const d = DEBTS.find(x => x.id === editingDebtId);
+    d.name = name; d.amount = amount; d.date = date; d.note = note; d.type = selectedDebtType;
+  } else {
+    DEBTS.push({ id: 'debt_' + Date.now(), name, amount, date, note, type: selectedDebtType });
+  }
+  saveDebts();
+  closeDebtModal();
+  renderDebts();
+});
+
+function openModal(loanId) {
+  editingId = loanId || null;
+  const modal = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  if (loanId) {
+    const loan = LOANS.find(l => l.id === loanId);
+    title.textContent = 'ویرایش قسط';
+    document.getElementById('formName').value = loan.name;
+    document.getElementById('formAmount').value = loan.amount.toLocaleString('en-US');
+    document.getElementById('formDay').value = loan.day;
+    document.getElementById('formEnd').value = loan.endJalali || '';
+  } else {
+    title.textContent = 'افزودن قسط جدید';
+    document.getElementById('formName').value = '';
+    document.getElementById('formAmount').value = '';
+    document.getElementById('formDay').value = '';
+    document.getElementById('formEnd').value = '';
+  }
+  modal.classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+document.getElementById('formAmount').addEventListener('input', (e) => {
+  const digits = e.target.value.replace(/[^0-9]/g, '');
+  e.target.value = digits ? parseInt(digits).toLocaleString('en-US') : '';
+});
+document.getElementById('modalSave').addEventListener('click', () => {
+  const name = document.getElementById('formName').value.trim();
+  const amount = parseInt(document.getElementById('formAmount').value.replace(/[^0-9]/g, '')) || 0;
+  const day = parseInt(document.getElementById('formDay').value.replace(/[^0-9]/g, '')) || 1;
+  const endJalali = document.getElementById('formEnd').value.trim();
+
+  if (!name || amount <= 0 || day < 1 || day > 31) {
+    alert('لطفاً نام، مبلغ درست، و روز سررسید (۱ تا ۳۱) رو وارد کن.');
+    return;
+  }
+
+  if (editingId) {
+    const loan = LOANS.find(l => l.id === editingId);
+    loan.name = name; loan.amount = amount; loan.day = day; loan.endJalali = endJalali;
+  } else {
+    LOANS.push({ id: 'loan_' + Date.now(), name, amount, day, endJalali });
+  }
+  saveLoans();
+  closeModal();
+  renderAll();
+});
+
+function switchToView(viewName) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById('view-' + viewName);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.remove('active'));
+  const navBtn = document.querySelector(`.nav-item[data-view="${viewName}"]`);
+  if (navBtn) navBtn.classList.add('active');
+  else {
+    // viewing a "more" page (expenses/debts) — highlight the "more" nav button
+    document.getElementById('moreNavBtn').classList.add('active');
+  }
+
+  if (viewName === 'chart') renderChart();
+  if (viewName === 'expenses') renderExpenses();
+  if (viewName === 'debts') renderDebts();
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => switchToView(btn.getAttribute('data-view')));
+});
+
+document.getElementById('moreNavBtn').addEventListener('click', () => {
+  document.getElementById('moreSheetOverlay').classList.add('open');
+});
+document.getElementById('moreSheetOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'moreSheetOverlay') document.getElementById('moreSheetOverlay').classList.remove('open');
+});
+document.querySelectorAll('.more-item[data-view]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.getElementById('moreSheetOverlay').classList.remove('open');
+    switchToView(item.getAttribute('data-view'));
+  });
+});
+
+document.getElementById('addLoanBtn').addEventListener('click', () => openModal(null));
+
+document.getElementById('nextBtn').onclick = () => changeMonth(1);
+document.getElementById('prevBtn').onclick = () => changeMonth(-1);
+document.getElementById('incomeInput').addEventListener('change', (e) => {
+  const val = parseInt(e.target.value.replace(/[^0-9]/g, '')) || 0;
+  saveIncome(val);
+  renderOverview(true);
+  renderChart();
+});
+
+const resetBtn = document.getElementById('resetBtn');
+let resetArmed = false, resetArmTimer = null;
+resetBtn.addEventListener('click', () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    resetBtn.textContent = '⚠️ مطمئنی؟ دوباره بزن';
+    resetArmTimer = setTimeout(() => { resetArmed = false; resetBtn.textContent = '📋 رسید ماه جدید'; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmTimer);
+  resetArmed = false;
+  resetBtn.textContent = '📋 رسید ماه جدید';
+  resetMonth();
+});
+
+// ===== Password Lock =====
+const PW_KEY = STORAGE_PREFIX + 'password';
+let enteredPin = '';
+let lockMode = 'unlock'; // 'unlock' | 'setup' | 'confirm' | 'change-old' | 'change-new' | 'change-confirm'
+let pendingNewPin = '';
+
+function getSavedPassword() {
+  try { return localStorage.getItem(PW_KEY); } catch (e) { return null; }
+}
+function savePassword(pin) {
+  try { localStorage.setItem(PW_KEY, pin); } catch (e) {}
+}
+function clearPassword() {
+  try { localStorage.removeItem(PW_KEY); } catch (e) {}
+}
+
+function updateLockDots(hasError) {
+  const dots = document.querySelectorAll('.lock-dot');
+  dots.forEach((dot, i) => {
+    dot.classList.remove('filled', 'error');
+    if (hasError) {
+      dot.classList.add('error');
+    } else if (i < enteredPin.length) {
+      dot.classList.add('filled');
+    }
+  });
+}
+
+function showLockScreen(mode) {
+  lockMode = mode;
+  enteredPin = '';
+  document.getElementById('lockErrorMsg').textContent = '';
+  updateLockDots(false);
+  const titleEl = document.getElementById('lockTitle');
+  const subEl = document.getElementById('lockSubtitle');
+  if (mode === 'unlock') {
+    titleEl.textContent = 'پنل اقساط قفل است';
+    subEl.textContent = 'رمز ۴ رقمی رو وارد کن';
+  } else if (mode === 'setup') {
+    titleEl.textContent = 'یک رمز ۴ رقمی بساز';
+    subEl.textContent = 'برای محافظت از اطلاعاتت';
+  } else if (mode === 'confirm') {
+    titleEl.textContent = 'رمز رو دوباره وارد کن';
+    subEl.textContent = 'برای تأیید';
+  } else if (mode === 'change-old') {
+    titleEl.textContent = 'رمز فعلی رو وارد کن';
+    subEl.textContent = 'برای تغییر رمز';
+  } else if (mode === 'change-new') {
+    titleEl.textContent = 'رمز جدید رو وارد کن';
+    subEl.textContent = '۴ رقم انتخاب کن';
+  } else if (mode === 'change-confirm') {
+    titleEl.textContent = 'رمز جدید رو تأیید کن';
+    subEl.textContent = 'دوباره وارد کن';
+  }
+  document.getElementById('lockScreen').style.display = 'flex';
+  document.getElementById('mainWrap').style.display = 'none';
+}
+
+function hideLockScreen() {
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('mainWrap').style.display = 'block';
+}
+
+function handleLockError(msg) {
+  updateLockDots(true);
+  document.getElementById('lockErrorMsg').textContent = msg;
+  setTimeout(() => {
+    enteredPin = '';
+    updateLockDots(false);
+  }, 450);
+}
+
+function handlePinComplete() {
+  const saved = getSavedPassword();
+  if (lockMode === 'unlock') {
+    if (enteredPin === saved) {
+      hideLockScreen();
+    } else {
+      handleLockError('رمز اشتباه است');
+    }
+  } else if (lockMode === 'setup') {
+    pendingNewPin = enteredPin;
+    showLockScreen('confirm');
+  } else if (lockMode === 'confirm') {
+    if (enteredPin === pendingNewPin) {
+      savePassword(enteredPin);
+      hideLockScreen();
+    } else {
+      document.getElementById('lockErrorMsg').textContent = 'رمزها یکسان نبودند، دوباره تلاش کن';
+      setTimeout(() => showLockScreen('setup'), 700);
+    }
+  } else if (lockMode === 'change-old') {
+    if (enteredPin === saved) {
+      showLockScreen('change-new');
+    } else {
+      handleLockError('رمز فعلی اشتباه است');
+    }
+  } else if (lockMode === 'change-new') {
+    pendingNewPin = enteredPin;
+    showLockScreen('change-confirm');
+  } else if (lockMode === 'change-confirm') {
+    if (enteredPin === pendingNewPin) {
+      savePassword(enteredPin);
+      alert('رمز با موفقیت تغییر کرد ✓');
+      hideLockScreen();
+    } else {
+      document.getElementById('lockErrorMsg').textContent = 'رمزها یکسان نبودند، دوباره تلاش کن';
+      setTimeout(() => showLockScreen('change-new'), 700);
+    }
+  }
+}
+
+document.querySelectorAll('.lock-key[data-num]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (enteredPin.length >= 4) return;
+    enteredPin += btn.getAttribute('data-num');
+    updateLockDots(false);
+    if (enteredPin.length === 4) {
+      setTimeout(handlePinComplete, 150);
+    }
+  });
+});
+document.getElementById('lockBackspace').addEventListener('click', () => {
+  enteredPin = enteredPin.slice(0, -1);
+  updateLockDots(false);
+});
+
+document.getElementById('passwordSettingsBtn').addEventListener('click', () => {
+  const saved = getSavedPassword();
+  if (saved) {
+    showLockScreen('change-old');
+  } else {
+    showLockScreen('setup');
+  }
+});
+
+function initLock() {
+  const saved = getSavedPassword();
+  if (saved) {
+    showLockScreen('unlock');
+  } else {
+    hideLockScreen();
+  }
+}
+
+(function init() {
+  loadLoans();
+  loadIncome();
+  loadExpenses();
+  loadDebts();
+  if (isStandalone()) {
+    const hint = document.getElementById('installHint');
+    if (hint) hint.style.display = 'none';
+  }
+  renderAll();
+  initLock();
+})();
+</script>
+</body>
+</html>
